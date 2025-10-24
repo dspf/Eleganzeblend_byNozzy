@@ -1,0 +1,459 @@
+﻿@model IEnumerable<Eleganzeblend_byNozzy.Models.Order>
+@{
+    ViewData["Title"] = "Orders";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewBag.NavActive = "Orders";
+}
+
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">Order Management</h1>
+            <p class="text-muted mb-0">Manage and track all customer orders</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-controller="Admin" asp-action="CreateOrder" class="btn btn-primary">
+                <i class="fas fa-plus-circle me-2"></i>Create New Order
+            </a>
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <i class="fas fa-download me-2"></i>Export
+                </button>
+                <ul class="dropdown-menu">
+                    <li><a class="dropdown-item" href="#"><i class="fas fa-file-excel me-2"></i>Export to Excel</a></li>
+                    <li><a class="dropdown-item" href="#"><i class="fas fa-file-pdf me-2"></i>Export to PDF</a></li>
+                    <li><a class="dropdown-item" href="#"><i class="fas fa-print me-2"></i>Print Report</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters Card -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label">Status Filter</label>
+                    <select class="form-select" id="statusFilter">
+                        <option value="">All Statuses</option>
+                        <option value="Paid">Paid</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Priority Filter</label>
+                    <select class="form-select" id="priorityFilter">
+                        <option value="">All Priorities</option>
+                        <option value="Urgent">Urgent</option>
+                        <option value="Normal">Normal</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Search Orders</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" placeholder="Search by customer name, order ID..." id="searchInput">
+                        <button class="btn btn-outline-secondary" type="button" id="searchButton">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-outline-danger w-100" id="clearFilters">
+                        <i class="fas fa-times me-2"></i>Clear
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Orders Table Card -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">
+                <i class="fas fa-shopping-cart me-2"></i>All Orders
+                <span class="badge bg-primary ms-2" id="ordersCount">@Model.Count()</span>
+            </h5>
+            <div class="d-flex align-items-center gap-2">
+                <span class="text-muted small" id="selectedCount">0 selected</span>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-cog me-1"></i>Bulk Actions
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="#" id="bulkMarkPaid"><i class="fas fa-check-circle me-2"></i>Mark as Paid</a></li>
+                        <li><a class="dropdown-item" href="#" id="bulkAssignCourier"><i class="fas fa-truck me-2"></i>Assign Courier</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="#" id="bulkCancel"><i class="fas fa-times me-2"></i>Cancel Orders</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="ordersTable">
+                    <thead class="table-dark">
+                        <tr>
+                            <th width="40">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="selectAll">
+                                </div>
+                            </th>
+                            <th>Order ID</th>
+                            <th>Priority</th>
+                            <th>Customer Details</th>
+                            <th>Contact</th>
+                            <th>Order Date</th>
+                            <th>Total Amount</th>
+                            <th>Payment Status</th>
+                            <th>Courier Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var order in Model)
+                        {
+                            <tr data-order-id="@order.Id" data-status="@order.PaymentStatus" data-priority="@order.Priority">
+                                <td>
+                                    <div class="form-check">
+                                        <input class="form-check-input order-checkbox" type="checkbox" value="@order.Id">
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="fw-bold">#@order.Id</div>
+                                    <small class="text-muted">@order.OrderItems.Count items</small>
+                                </td>
+                                <td>
+                                    @if (order.Priority == "Urgent")
+                                    {
+                                        <span class="badge bg-danger">
+                                            <i class="fas fa-flag me-1"></i> Urgent
+                                        </span>
+                                    }
+                                    else if (order.Priority == "High")
+                                    {
+                                        <span class="badge bg-warning">
+                                            <i class="fas fa-exclamation-triangle me-1"></i> High
+                                        </span>
+                                    }
+                                    else if (order.Priority == "Normal")
+                                    {
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-flag me-1"></i> Normal
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">
+                                            <i class="fas fa-flag me-1"></i> Not Set
+                                        </span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-sm bg-primary bg-opacity-10 text-primary rounded me-3 d-flex align-items-center justify-content-center">
+                                            <i class="fas fa-user"></i>
+                                        </div>
+                                        <div>
+                                            <div class="fw-semibold">@(order.Customer?.FirstName ?? "N/A") @(order.Customer?.LastName ?? "")</div>
+                                            <div class="text-muted small">@(order.Customer?.Email ?? "No email")</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(order.Customer?.PhoneNumber))
+                                    {
+                                        <div class="d-flex align-items-center">
+                                            <i class="fas fa-phone text-primary me-2"></i>
+                                            <a href="tel:@order.Customer.PhoneNumber" class="text-decoration-none">
+                                                @order.Customer.PhoneNumber
+                                            </a>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">No phone</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="text-nowrap">@(order.OrderDate?.ToString("MMM dd, yyyy") ?? "N/A")</div>
+                                    <small class="text-muted">@(order.OrderDate?.ToString("HH:mm") ?? "")</small>
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-success">R @order.TotalPrice.ToString("N2")</div>
+                                </td>
+                                <td>
+                                    @if (order.PaymentStatus == "Paid")
+                                    {
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check-circle me-1"></i> Paid
+                                        </span>
+                                    }
+                                    else if (order.PaymentStatus == "Pending")
+                                    {
+                                        <span class="badge bg-warning">
+                                            <i class="fas fa-clock me-1"></i> Pending
+                                        </span>
+                                    }
+                                    else if (order.PaymentStatus == "Cancelled")
+                                    {
+                                        <span class="badge bg-secondary">
+                                            <i class="fas fa-times me-1"></i> Cancelled
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-light text-dark">@order.PaymentStatus</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (order.CourierStatus == "Delivered")
+                                    {
+                                        <span class="badge bg-success">Delivered</span>
+                                    }
+                                    else if (order.CourierStatus == "Shipped")
+                                    {
+                                        <span class="badge bg-info">Shipped</span>
+                                    }
+                                    else if (order.CourierStatus == "Processing")
+                                    {
+                                        <span class="badge bg-warning">Processing</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-light text-dark">@(order.CourierStatus ?? "Not Set")</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group">
+                                        <a class="btn btn-sm btn-outline-primary"
+                                           asp-controller="Admin"
+                                           asp-action="OrderDetails"
+                                           asp-route-id="@order.Id">
+                                            <i class="fas fa-eye"></i> View
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown">
+                                            <span class="visually-hidden">Toggle Dropdown</span>
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            <li>
+                                                <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#editOrderModal-@order.Id">
+                                                    <i class="fas fa-edit me-2"></i>Edit Order
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item" asp-controller="Admin" asp-action="AssignCourier" asp-route-id="@order.Id">
+                                                    <i class="fas fa-truck me-2"></i>Assign Courier
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item" href="#" onclick="printOrder(@order.Id)">
+                                                    <i class="fas fa-print me-2"></i>Print Invoice
+                                                </a>
+                                            </li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li>
+                                                <a class="dropdown-item text-danger" href="#" data-bs-toggle="modal" data-bs-target="#cancelOrderModal-@order.Id">
+                                                    <i class="fas fa-times me-2"></i>Cancel Order
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <div class="text-muted small">
+                Showing <span id="showingCount">@Model.Count()</span> of @Model.Count() orders
+            </div>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item disabled"><a class="page-link" href="#">Previous</a></li>
+                    <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                    <li class="page-item"><a class="page-link" href="#">2</a></li>
+                    <li class="page-item"><a class="page-link" href="#">3</a></li>
+                    <li class="page-item"><a class="page-link" href="#">Next</a></li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .table th {
+            background: linear-gradient(135deg, #343a40 0%, #495057 100%);
+            color: white;
+            font-weight: 600;
+            border: none;
+        }
+
+        .badge {
+            font-size: 0.75em;
+            padding: 0.4em 0.6em;
+        }
+
+        .avatar-sm {
+            width: 40px;
+            height: 40px;
+            font-size: 1rem;
+        }
+
+        .table-hover tbody tr:hover {
+            background-color: rgba(0, 123, 255, 0.05);
+            transform: translateY(-1px);
+            transition: all 0.2s ease;
+        }
+
+        .card {
+            border: none;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            border-radius: 0.5rem;
+        }
+
+        .form-check-input:checked {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+        }
+
+        .btn-group .dropdown-toggle::after {
+            margin-left: 0.25rem;
+        }
+
+        .pagination .page-link {
+            border-radius: 0.375rem;
+            margin: 0 0.125rem;
+        }
+
+        .text-decoration-none:hover {
+            text-decoration: underline !important;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Filter functionality
+            const statusFilter = document.getElementById('statusFilter');
+            const priorityFilter = document.getElementById('priorityFilter');
+            const searchInput = document.getElementById('searchInput');
+            const searchButton = document.getElementById('searchButton');
+            const clearFilters = document.getElementById('clearFilters');
+            const ordersTable = document.getElementById('ordersTable');
+            const ordersCount = document.getElementById('ordersCount');
+            const showingCount = document.getElementById('showingCount');
+            const selectAll = document.getElementById('selectAll');
+            const selectedCount = document.getElementById('selectedCount');
+
+            // Bulk selection
+            selectAll.addEventListener('change', function () {
+                const checkboxes = document.querySelectorAll('.order-checkbox');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = selectAll.checked;
+                });
+                updateSelectedCount();
+            });
+
+            document.addEventListener('change', function (e) {
+                if (e.target.classList.contains('order-checkbox')) {
+                    updateSelectedCount();
+                }
+            });
+
+            function updateSelectedCount() {
+                const selected = document.querySelectorAll('.order-checkbox:checked').length;
+                selectedCount.textContent = `${selected} selected`;
+            }
+
+            // Filter orders
+            function filterOrders() {
+                const status = statusFilter.value.toLowerCase();
+                const priority = priorityFilter.value.toLowerCase();
+                const search = searchInput.value.toLowerCase();
+                let visibleCount = 0;
+
+                document.querySelectorAll('#ordersTable tbody tr').forEach(row => {
+                    const rowStatus = row.dataset.status.toLowerCase();
+                    const rowPriority = row.dataset.priority.toLowerCase();
+                    const rowText = row.textContent.toLowerCase();
+
+                    const statusMatch = !status || rowStatus === status;
+                    const priorityMatch = !priority || rowPriority === priority;
+                    const searchMatch = !search || rowText.includes(search);
+
+                    if (statusMatch && priorityMatch && searchMatch) {
+                        row.style.display = '';
+                        visibleCount++;
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+
+                showingCount.textContent = visibleCount;
+            }
+
+            // Event listeners for filters
+            [statusFilter, priorityFilter].forEach(filter => {
+                filter.addEventListener('change', filterOrders);
+            });
+
+            searchButton.addEventListener('click', filterOrders);
+            searchInput.addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') filterOrders();
+            });
+
+            clearFilters.addEventListener('click', function () {
+                statusFilter.value = '';
+                priorityFilter.value = '';
+                searchInput.value = '';
+                filterOrders();
+            });
+
+            // Bulk actions
+            document.getElementById('bulkMarkPaid').addEventListener('click', function () {
+                const selectedOrders = getSelectedOrders();
+                if (selectedOrders.length > 0) {
+                    if (confirm(`Mark ${selectedOrders.length} orders as paid?`)) {
+                        // Implement bulk update logic
+                        console.log('Marking orders as paid:', selectedOrders);
+                    }
+                } else {
+                    alert('Please select at least one order.');
+                }
+            });
+
+            document.getElementById('bulkCancel').addEventListener('click', function () {
+                const selectedOrders = getSelectedOrders();
+                if (selectedOrders.length > 0) {
+                    if (confirm(`Cancel ${selectedOrders.length} orders? This action cannot be undone.`)) {
+                        // Implement bulk cancel logic
+                        console.log('Cancelling orders:', selectedOrders);
+                    }
+                } else {
+                    alert('Please select at least one order.');
+                }
+            });
+
+            function getSelectedOrders() {
+                const selected = [];
+                document.querySelectorAll('.order-checkbox:checked').forEach(checkbox => {
+                    selected.push(checkbox.value);
+                });
+                return selected;
+            }
+
+            // Initialize filters
+            filterOrders();
+        });
+
+        function printOrder(orderId) {
+            window.open(`/Admin/PrintOrder/${orderId}`, '_blank');
+        }
+    </script>
+}   

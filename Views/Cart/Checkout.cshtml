@@ -1,0 +1,430 @@
+﻿@model Eleganzeblend_byNozzy.Models.Order
+@using African_Beauty_Trading.Controllers
+@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
+
+@{
+    ViewData["Title"] = "Checkout";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    // Get cart from session using ASP.NET Core session with extension methods
+    var cartSession = HttpContextAccessor.HttpContext.Session.GetObject<List<Eleganzeblend_byNozzy.Models.CartItem>>("Cart") ?? new List<Eleganzeblend_byNozzy.Models.CartItem>();
+    decimal purchasesSubtotal = cartSession.Sum(c => c.Price * c.Quantity);
+    decimal tax = purchasesSubtotal * 0.15m; // 15% tax
+    decimal shippingFee = 0; // Free shipping
+    decimal initialGrandTotal = purchasesSubtotal + tax + shippingFee;
+}
+
+<div class="container py-5">
+    <!-- Alert Messages -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["WarningMessage"] != null)
+    {
+        <div class="alert alert-warning alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-triangle me-2"></i>@TempData["WarningMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row">
+        <!-- Checkout Form -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 rounded-4 mb-4">
+                <div class="card-header bg-white py-3">
+                    <div class="d-flex align-items-center">
+                        <a asp-controller="Cart" asp-action="Index" class="btn btn-outline-secondary btn-sm me-3">
+                            <i class="fas fa-arrow-left"></i>
+                        </a>
+                        <div>
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-shopping-bag me-2 text-primary"></i>Checkout
+                            </h5>
+                            <small class="text-muted">Complete your order details</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body p-4">
+                    <form asp-controller="Cart" asp-action="Checkout" method="post" id="checkoutForm">
+                        @Html.AntiForgeryToken()
+
+                        <!-- Contact Information -->
+                        <div class="mb-4">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-user me-2"></i>Contact Information
+                            </h6>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Email Address</label>
+                                    <input type="email" class="form-control" value="@User.Identity.Name" readonly>
+                                    <small class="form-text text-muted">Order confirmation will be sent here</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Phone Number</label>
+                                    <input type="tel" class="form-control" placeholder="Enter your phone number" name="phone">
+                                    <small class="form-text text-muted">For delivery updates</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Delivery Priority -->
+                        <div class="mb-4">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-shipping-fast me-2"></i>Delivery Options
+                            </h6>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="card border-2 @(Model.Priority == "Normal" || string.IsNullOrEmpty(Model.Priority) ? "border-primary" : "border-light") h-100">
+                                        <div class="card-body text-center">
+                                            <input type="radio" asp-for="Priority" value="Normal" class="form-check-input"
+                                                   id="priorityNormal" checked="@(Model.Priority == "Normal" || string.IsNullOrEmpty(Model.Priority))" />
+                                            <label class="form-check-label w-100" for="priorityNormal">
+                                                <i class="fas fa-flag text-success fa-2x mb-2"></i>
+                                                <h6 class="fw-bold">Standard Delivery</h6>
+                                                <p class="text-muted small mb-2">3-5 business days</p>
+                                                <span class="badge bg-success">Free</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card border-2 @(Model.Priority == "Urgent" ? "border-primary" : "border-light") h-100">
+                                        <div class="card-body text-center">
+                                            <input type="radio" asp-for="Priority" value="Urgent" class="form-check-input"
+                                                   id="priorityUrgent" checked="@(Model.Priority == "Urgent")" />
+                                            <label class="form-check-label w-100" for="priorityUrgent">
+                                                <i class="fas fa-bolt text-warning fa-2x mb-2"></i>
+                                                <h6 class="fw-bold">Express Delivery</h6>
+                                                <p class="text-muted small mb-2">1-2 business days</p>
+                                                <span class="badge bg-warning text-dark">+R 50.00</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Delivery Address -->
+                        <div class="mb-4">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-map-marker-alt me-2"></i>Delivery Address
+                            </h6>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label asp-for="DeliveryAddress" class="form-label fw-semibold">Street Address</label>
+                                    <textarea asp-for="DeliveryAddress" class="form-control" rows="3"
+                                              placeholder="Enter your complete delivery address including street, apartment/unit number, and complex name (if applicable)"
+                                              required></textarea>
+                                    <small class="form-text text-muted">Please provide detailed address for accurate delivery</small>
+                                    <span asp-validation-for="DeliveryAddress" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">City</label>
+                                    <input type="text" class="form-control" name="city" placeholder="e.g., Durban" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Postal Code</label>
+                                    <input type="text" class="form-control" name="postalCode" placeholder="e.g., 4001" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Province</label>
+                                    <select class="form-select" name="province" required>
+                                        <option value="">Select Province</option>
+                                        <option value="KwaZulu-Natal">KwaZulu-Natal</option>
+                                        <option value="Gauteng">Gauteng</option>
+                                        <option value="Western Cape">Western Cape</option>
+                                        <option value="Eastern Cape">Eastern Cape</option>
+                                        <option value="Free State">Free State</option>
+                                        <option value="Limpopo">Limpopo</option>
+                                        <option value="Mpumalanga">Mpumalanga</option>
+                                        <option value="North West">North West</option>
+                                        <option value="Northern Cape">Northern Cape</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Delivery Notes -->
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">
+                                <i class="fas fa-sticky-note me-2"></i>Delivery Instructions (Optional)
+                            </label>
+                            <textarea class="form-control" name="notes" rows="2"
+                                      placeholder="Any special delivery instructions, security gate codes, or preferred delivery times..."></textarea>
+                        </div>
+
+                        <!-- Payment Method -->
+                        <div class="mb-4">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-credit-card me-2"></i>Payment Method
+                            </h6>
+                            <div class="card border-0 bg-light">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-lock text-success fa-2x mb-2"></i>
+                                    <h6 class="fw-bold mb-1">Secure Payment</h6>
+                                    <p class="text-muted small mb-0">
+                                        You'll be redirected to PayFast for secure payment processing
+                                    </p>
+                                    <div class="mt-2">
+                                        <small class="text-muted">
+                                            <i class="fas fa-shield-alt me-1"></i>256-bit SSL encryption
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="text-center mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg w-100 py-3" id="submitBtn">
+                                <i class="fas fa-lock me-2"></i>Proceed to Secure Payment
+                            </button>
+                            <small class="text-muted d-block mt-2">
+                                By completing your purchase, you agree to our
+                                <a href="#" class="text-decoration-none">Terms of Service</a> and
+                                <a href="#" class="text-decoration-none">Privacy Policy</a>
+                            </small>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Summary -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 rounded-4 sticky-top" style="top: 2rem;">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-receipt me-2"></i>Order Summary
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Cart Items -->
+                    <div class="mb-3">
+                        <h6 class="text-muted mb-3">Items (@cartSession.Count)</h6>
+                        @foreach (var item in cartSession)
+                        {
+                            <div class="d-flex justify-content-between align-items-start mb-2 pb-2 border-bottom">
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-light rounded p-1 me-2">
+                                        <i class="fas fa-box text-muted" style="font-size: 0.875rem;"></i>
+                                    </div>
+                                    <div>
+                                        <small class="fw-semibold d-block">@item.ProductName</small>
+                                        <small class="text-muted">Qty: @item.Quantity</small>
+                                    </div>
+                                </div>
+                                <small class="fw-semibold">R @((item.Price * item.Quantity).ToString("N2"))</small>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Price Breakdown -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted">Subtotal</span>
+                            <span class="fw-semibold" id="subtotal-amount">R @purchasesSubtotal.ToString("N2")</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted">Shipping</span>
+                            <span class="text-success fw-semibold" id="shipping-amount">Free</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted">Tax (15%)</span>
+                            <span class="fw-semibold" id="tax-amount">R @tax.ToString("N2")</span>
+                        </div>
+                        @if (Model.Priority == "Urgent")
+                        {
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="text-muted">Express Delivery</span>
+                                <span class="fw-semibold" id="express-fee">R 50.00</span>
+                            </div>
+                        }
+                    </div>
+
+                    <hr>
+
+                    <!-- Total -->
+                    <div class="d-flex justify-content-between mb-4">
+                        <span class="fw-bold fs-5">Total</span>
+                        <span class="fw-bold text-primary fs-5" id="grand-total">R @initialGrandTotal.ToString("N2")</span>
+                    </div>
+
+                    <!-- Security Badges -->
+                    <div class="text-center">
+                        <div class="row g-2">
+                            <div class="col-4">
+                                <i class="fas fa-shield-alt text-primary fs-4"></i>
+                                <small class="d-block text-muted">Secure</small>
+                            </div>
+                            <div class="col-4">
+                                <i class="fas fa-truck text-success fs-4"></i>
+                                <small class="d-block text-muted">Free Shipping</small>
+                            </div>
+                            <div class="col-4">
+                                <i class="fas fa-undo text-info fs-4"></i>
+                                <small class="d-block text-muted">Easy Returns</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .card {
+            border: none;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+        }
+
+        .sticky-top {
+            position: sticky;
+            z-index: 10;
+        }
+
+        .rounded-4 {
+            border-radius: 0.75rem !important;
+        }
+
+        .form-control, .form-select {
+            border-radius: 0.5rem;
+        }
+
+        .btn {
+            border-radius: 0.5rem;
+        }
+
+        .card.border-primary {
+            border-color: #0d6efd !important;
+            background-color: rgba(13, 110, 253, 0.05);
+        }
+
+        .form-check-input:checked {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+        }
+
+        .badge {
+            font-size: 0.75em;
+            padding: 0.4em 0.6em;
+        }
+
+        .border-bottom {
+            border-color: #f8f9fa !important;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const form = document.getElementById('checkoutForm');
+            const addressInput = document.getElementById('DeliveryAddress');
+            const priorityRadios = document.querySelectorAll('input[name="Priority"]');
+            const subtotalAmount = @purchasesSubtotal;
+            const taxRate = 0.15;
+
+            function updateOrderSummary() {
+                const isExpress = document.querySelector('input[name="Priority"]:checked')?.value === 'Urgent';
+                const expressFee = isExpress ? 50 : 0;
+                const subtotal = subtotalAmount;
+                const tax = subtotal * taxRate;
+                const total = subtotal + tax + expressFee;
+
+                // Update display
+                document.getElementById('subtotal-amount').textContent = 'R ' + subtotal.toFixed(2);
+                document.getElementById('tax-amount').textContent = 'R ' + tax.toFixed(2);
+                document.getElementById('grand-total').textContent = 'R ' + total.toFixed(2);
+
+                // Show/hide express fee
+                const expressFeeElement = document.getElementById('express-fee');
+                if (expressFeeElement) {
+                    if (isExpress) {
+                        expressFeeElement.textContent = 'R ' + expressFee.toFixed(2);
+                        expressFeeElement.parentElement.style.display = 'flex';
+                    } else {
+                        expressFeeElement.parentElement.style.display = 'none';
+                    }
+                }
+            }
+
+            // Update summary when priority changes
+            priorityRadios.forEach(radio => {
+                radio.addEventListener('change', updateOrderSummary);
+            });
+
+            // Form validation
+            form.addEventListener('submit', function (e) {
+                let isValid = true;
+                const errors = [];
+
+                // Address validation
+                if (!addressInput.value.trim() || addressInput.value.trim().length < 10) {
+                    isValid = false;
+                    errors.push('Please enter a complete delivery address (minimum 10 characters)');
+                    addressInput.focus();
+                }
+
+                // City validation
+                const cityInput = document.querySelector('input[name="city"]');
+                if (!cityInput.value.trim()) {
+                    isValid = false;
+                    errors.push('Please enter your city');
+                }
+
+                // Postal code validation
+                const postalCodeInput = document.querySelector('input[name="postalCode"]');
+                if (!postalCodeInput.value.trim()) {
+                    isValid = false;
+                    errors.push('Please enter your postal code');
+                }
+
+                // Province validation
+                const provinceSelect = document.querySelector('select[name="province"]');
+                if (!provinceSelect.value) {
+                    isValid = false;
+                    errors.push('Please select your province');
+                }
+
+                if (!isValid) {
+                    e.preventDefault();
+                    const errorMessage = 'Please fix the following errors:\n• ' + errors.join('\n• ');
+                    alert(errorMessage);
+                } else {
+                    // Show loading state
+                    const submitBtn = document.getElementById('submitBtn');
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
+                }
+            });
+
+            // Auto-dismiss alerts after 5 seconds
+            setTimeout(() => {
+                const alerts = document.querySelectorAll('.alert');
+                alerts.forEach(alert => {
+                    const bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                });
+            }, 5000);
+
+            // Initialize summary
+            updateOrderSummary();
+        });
+    </script>
+}

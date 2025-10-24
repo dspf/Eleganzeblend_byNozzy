@@ -1,0 +1,306 @@
+﻿@model IEnumerable<Eleganzeblend_byNozzy.Models.Product>
+
+@{
+    ViewData["Title"] = "Products Management";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid px-4">
+    <!-- Header Section -->
+    <div class="d-flex justify-content-between align-items-center mb-4 py-3">
+        <div>
+            <h1 class="h3 mb-1 text-gray-800">Product Management</h1>
+            <p class="text-muted mb-0">Manage your product catalog and featured items</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-controller="Products" asp-action="Create" class="btn btn-primary">Create New Product</a>
+            <a asp-controller="Products" asp-action="Featured" class="btn btn-outline-success">Featured Products</a>
+        </div>
+    </div>
+
+    <!-- Products Grid -->
+    <div class="card shadow border-0 rounded-3">
+        <div class="card-header bg-white py-3 border-bottom">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 text-primary">
+                    <i class="fas fa-boxes me-2"></i>All Products
+                </h5>
+                <span class="badge bg-primary fs-6">@Model.Count() Products</span>
+            </div>
+        </div>
+
+        <div class="card-body p-4">
+            @if (!Model.Any())
+            {
+                <!-- Empty State -->
+                <div class="text-center py-5">
+                    <div class="mb-4">
+                        <i class="fas fa-box-open fa-4x text-muted opacity-50"></i>
+                    </div>
+                    <h3 class="text-muted mb-3">No Products Found</h3>
+                    <p class="text-muted mb-4">Get started by creating your first product.</p>
+                    <a asp-controller="Products" asp-action="Create" class="btn btn-primary btn-lg">Create New Product</a>
+                </div>
+            }
+            else
+            {
+                <div class="row g-4">
+                    @foreach (var item in Model)
+                    {
+                        <div class="col-xl-3 col-lg-4 col-md-6 mb-4">
+                            <div class="card h-100 shadow-sm border-0 rounded-4 product-card">
+                                <!-- Product Image -->
+                                <div class="position-relative">
+                                    <img src="@((!string.IsNullOrEmpty(item.ImageUrl)) ? Url.Content(item.ImageUrl) : Url.Content("~/images/placeholder.jpg"))"
+                                         alt="@item.Name"
+                                         class="card-img-top rounded-top-4"
+                                         style="height: 220px; object-fit: cover; width: 100%;"
+                                         onerror="this.src='@Url.Content("~/images/placeholder.jpg")'" />
+
+                                    <!-- Featured Badge -->
+                                    <span class="badge @(item.Featured ? "bg-warning text-dark" : "bg-secondary") position-absolute top-0 end-0 m-3 px-3 py-2">
+                                        <i class="fas @(item.Featured ? "fa-star" : "fa-circle") me-1"></i>
+                                        @(item.Featured ? "Featured" : "Standard")
+                                    </span>
+
+                                    <!-- Stock Status Badge -->
+                                    <span class="badge @(item.Stock > 10 ? "bg-success" : item.Stock > 0 ? "bg-warning" : "bg-danger") position-absolute top-0 start-0 m-3 px-3 py-2">
+                                        <i class="fas fa-box me-1"></i>
+                                        @item.Stock in stock
+                                    </span>
+                                </div>
+
+                                <!-- Product Info -->
+                                <div class="card-body d-flex flex-column p-4">
+                                    <h5 class="card-title text-dark fw-bold mb-2">@item.Name</h5>
+
+                                    <p class="card-text text-muted small flex-grow-1 mb-3">
+                                        @if (!string.IsNullOrEmpty(item.Description))
+                                        {
+                                            if (item.Description.Length > 100)
+                                            {
+                                                @item.Description.Substring(0, 100)
+                                                <text>...</text>
+                                            }
+                                            else
+                                            {
+                                                @item.Description
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted fst-italic">No description available</span>
+                                        }
+                                    </p>
+
+                                    <!-- Price and Category -->
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="h4 text-primary fw-bold mb-0">R @item.Price.ToString("F2")</span>
+                                            @if (item.Category != null)
+                                            {
+                                                <span class="badge bg-light text-dark border">
+                                                    <i class="fas fa-tag me-1"></i>@item.Category.Name
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-light text-muted border">No Category</span>
+                                            }
+                                        </div>
+                                    </div>
+
+                                    <!-- Action Buttons -->
+                                    <div class="btn-group w-100 mb-2" role="group">
+                                        <a asp-controller="Products" asp-action="Edit" asp-route-id="@item.Id"
+                                           class="btn btn-outline-primary btn-sm flex-fill">Edit</a>
+                                        <a asp-controller="Products" asp-action="Details" asp-route-id="@item.Id"
+                                           class="btn btn-outline-info btn-sm flex-fill">Details</a>
+                                        <a asp-controller="Products" asp-action="Delete" asp-route-id="@item.Id"
+                                           class="btn btn-outline-danger btn-sm flex-fill">Delete</a>
+                                    </div>
+
+                                    <!-- Quick Feature Toggle -->
+                                    <div class="text-center">
+                                        <button class="btn btn-sm @(item.Featured ? "btn-warning" : "btn-outline-warning") w-100 toggle-featured"
+                                                data-id="@item.Id"
+                                                data-featured="@item.Featured.ToString().ToLower()">
+                                            <i class="fas fa-star me-1"></i>
+                                            @(item.Featured ? "Remove Feature" : "Mark Featured")
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Footer with Timestamps -->
+                                <div class="card-footer bg-transparent border-0 pt-0 px-4 pb-4">
+                                    <div class="small text-muted">
+                                        <div class="d-flex justify-content-between">
+                                            <span>
+                                                <i class="fas fa-calendar-plus me-1"></i>
+                                                @item.CreatedAt.ToString("MMM dd, yyyy")
+                                            </span>
+                                            @if (item.UpdatedAt.HasValue)
+                                            {
+                                                <span>
+                                                    <i class="fas fa-edit me-1"></i>
+                                                    @item.UpdatedAt.Value.ToString("MMM dd, yyyy")
+                                                </span>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Toggle featured status
+            document.querySelectorAll('.toggle-featured').forEach(button => {
+                button.addEventListener('click', function() {
+                    const productId = this.getAttribute('data-id');
+                    const isCurrentlyFeatured = this.getAttribute('data-featured') === 'true';
+
+                    // Show loading state
+                    this.disabled = true;
+                    this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Updating...';
+
+                    // Create form data for POST request
+                    const formData = new FormData();
+                    formData.append('id', productId);
+
+                    fetch('@Url.Action("ToggleFeatured", "Products")', {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            // Update button appearance and data
+                            if (data.featured) {
+                                this.classList.remove('btn-outline-warning');
+                                this.classList.add('btn-warning');
+                                this.innerHTML = '<i class="fas fa-star me-1"></i> Remove Feature';
+                                this.setAttribute('data-featured', 'true');
+
+                                // Update the featured badge on the card
+                                const card = this.closest('.product-card');
+                                const badge = card.querySelector('.badge.bg-warning, .badge.bg-secondary');
+                                badge.classList.remove('bg-secondary');
+                                badge.classList.add('bg-warning', 'text-dark');
+                                badge.innerHTML = '<i class="fas fa-star me-1"></i> Featured';
+                            } else {
+                                this.classList.remove('btn-warning');
+                                this.classList.add('btn-outline-warning');
+                                this.innerHTML = '<i class="fas fa-star me-1"></i> Mark Featured';
+                                this.setAttribute('data-featured', 'false');
+
+                                // Update the featured badge on the card
+                                const card = this.closest('.product-card');
+                                const badge = card.querySelector('.badge.bg-warning, .badge.bg-secondary');
+                                badge.classList.remove('bg-warning', 'text-dark');
+                                badge.classList.add('bg-secondary');
+                                badge.innerHTML = '<i class="fas fa-circle me-1"></i> Standard';
+                            }
+
+                            // Show success message
+                            showToast('Product featured status updated successfully', 'success');
+                        } else {
+                            showToast('Failed to update featured status', 'error');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        showToast('Error updating featured status. Please try again.', 'error');
+                    })
+                    .finally(() => {
+                        // Re-enable button
+                        setTimeout(() => {
+                            this.disabled = false;
+                        }, 1000);
+                    });
+                });
+            });
+
+            // Add hover effects to product cards
+            document.querySelectorAll('.product-card').forEach(card => {
+                card.addEventListener('mouseenter', function() {
+                    this.classList.add('shadow-lg');
+                    this.style.transform = 'translateY(-2px)';
+                });
+
+                card.addEventListener('mouseleave', function() {
+                    this.classList.remove('shadow-lg');
+                    this.style.transform = 'translateY(0)';
+                });
+            });
+
+            // Auto-hide alerts after 5 seconds
+            setTimeout(() => {
+                document.querySelectorAll('.alert').forEach(alert => {
+                    alert.style.transition = 'opacity 0.5s';
+                    alert.style.opacity = '0';
+                    setTimeout(() => alert.remove(), 500);
+                });
+            }, 5000);
+
+            // Toast notification function
+            function showToast(message, type) {
+                // Check if toastr is available
+                if (typeof toastr !== 'undefined') {
+                    if (type === 'success') {
+                        toastr.success(message);
+                    } else {
+                        toastr.error(message);
+                    }
+                } else {
+                    // Fallback to simple alert
+                    alert(message);
+                }
+            }
+        });
+    </script>
+
+    <style>
+        .product-card {
+            transition: all 0.3s ease;
+            border: 1px solid #e3f2fd;
+        }
+
+        .btn-group .btn {
+            border-radius: 6px !important;
+            margin: 0 2px;
+        }
+
+        .card-img-top {
+            transition: transform 0.3s ease;
+        }
+
+        .product-card:hover .card-img-top {
+            transform: scale(1.05);
+        }
+
+        .badge {
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .btn-sm {
+            padding: 0.375rem 0.75rem;
+            font-size: 0.875rem;
+        }
+
+        .shadow-lg {
+            box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.175) !important;
+        }
+    </style>
+}

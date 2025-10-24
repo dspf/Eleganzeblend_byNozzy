@@ -1,0 +1,251 @@
+﻿@using System.Security.Claims
+@model IEnumerable<Eleganzeblend_byNozzy.Models.ChatRoom>
+
+@{
+    ViewData["Title"] = "Customer Chats";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewBag.NavActive = "Chats";
+    var userId = User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier);
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-comments me-2"></i> Customer Support Chats</h2>
+        <span class="badge bg-primary">@Model.Count() Active Chats</span>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-body">
+                    @if (Model.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Customer</th>
+                                        <th>Last Activity</th>
+                                        <th>Status</th>
+                                        <th>Unread Messages</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var room in Model)
+                                    {
+                                        var unreadCount = room.Messages?.Count(m => !m.IsRead && m.SenderId != userId) ?? 0;
+                                        var isActive = room.IsActive ? "Active" : "Inactive";
+                                        var statusClass = room.IsActive ? "bg-success" : "bg-secondary";
+
+                                        <tr>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="avatar-sm bg-primary rounded-circle d-flex align-items-center justify-content-center me-3">
+                                                        <span class="text-white fw-bold">@room.CustomerName?[0]</span>
+                                                    </div>
+                                                    <div>
+                                                        <strong>@room.CustomerName</strong>
+                                                        <div class="text-muted small">Room #@room.Id</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="text-nowrap">@room.LastActivity.ToString("yyyy-MM-dd HH:mm")</div>
+                                                <div class="text-muted small">@room.LastActivity.ToString("dd MMM yyyy")</div>
+                                            </td>
+                                            <td>
+                                                <span class="badge @statusClass">@isActive</span>
+                                            </td>
+                                            <td>
+                                                @if (unreadCount > 0)
+                                                {
+                                                    <span class="badge bg-danger rounded-pill">@unreadCount</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted small">None</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    <a asp-controller="AdminChat" asp-action="ChatRoom" asp-route-id="@room.Id"
+                                                       class="btn btn-primary btn-sm">
+                                                        <i class="fas fa-comment me-1"></i>Open Chat
+                                                    </a>
+                                                    <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle dropdown-toggle-split"
+                                                            data-bs-toggle="dropdown" aria-expanded="false">
+                                                        <span class="visually-hidden">Toggle Dropdown</span>
+                                                    </button>
+                                                    <ul class="dropdown-menu">
+                                                        <li>
+                                                            <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#chatDetailsModal-@room.Id">
+                                                                <i class="fas fa-info-circle me-2"></i>Details
+                                                            </a>
+                                                        </li>
+                                                        <li><hr class="dropdown-divider"></li>
+                                                        <li>
+                                                            <a class="dropdown-item text-danger" href="#" data-bs-toggle="modal" data-bs-target="#closeChatModal-@room.Id">
+                                                                <i class="fas fa-times me-2"></i>Close Chat
+                                                            </a>
+                                                        </li>
+                                                    </ul>
+                                                </div>
+
+                                                <!-- Chat Details Modal -->
+                                                <div class="modal fade" id="chatDetailsModal-@room.Id" tabindex="-1" aria-hidden="true">
+                                                    <div class="modal-dialog">
+                                                        <div class="modal-content">
+                                                            <div class="modal-header">
+                                                                <h5 class="modal-title">Chat Details</h5>
+                                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                            </div>
+                                                            <div class="modal-body">
+                                                                <div class="row">
+                                                                    <div class="col-6">
+                                                                        <strong>Customer:</strong>
+                                                                        <p>@room.CustomerName</p>
+                                                                    </div>
+                                                                    <div class="col-6">
+                                                                        <strong>Room ID:</strong>
+                                                                        <p>#@room.Id</p>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="row">
+                                                                    <div class="col-6">
+                                                                        <strong>Created:</strong>
+                                                                        <p>@room.CreatedAt.ToString("yyyy-MM-dd HH:mm")</p>
+                                                                    </div>
+                                                                    <div class="col-6">
+                                                                        <strong>Last Activity:</strong>
+                                                                        <p>@room.LastActivity.ToString("yyyy-MM-dd HH:mm")</p>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="row">
+                                                                    <div class="col-12">
+                                                                        <strong>Total Messages:</strong>
+                                                                        <p>@room.Messages?.Count ?? 0</p>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="modal-footer">
+                                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                                                <a asp-controller="AdminChat" asp-action="ChatRoom" asp-route-id="@room.Id"
+                                                                   class="btn btn-primary">Open Chat</a>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <!-- Close Chat Modal -->
+                                                <div class="modal fade" id="closeChatModal-@room.Id" tabindex="-1" aria-hidden="true">
+                                                    <div class="modal-dialog">
+                                                        <div class="modal-content">
+                                                            <div class="modal-header">
+                                                                <h5 class="modal-title">Close Chat</h5>
+                                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                            </div>
+                                                            <div class="modal-body">
+                                                                <p>Are you sure you want to close this chat with <strong>@room.CustomerName</strong>?</p>
+                                                                <p class="text-muted small">This will mark the chat as inactive. The customer can start a new chat if needed.</p>
+                                                            </div>
+                                                            <div class="modal-footer">
+                                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                                <form asp-controller="AdminChat" asp-action="CloseChat" asp-route-id="@room.Id" method="post">
+                                                                    @Html.AntiForgeryToken()
+                                                                    <button type="submit" class="btn btn-danger">Close Chat</button>
+                                                                </form>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-comments display-1 text-muted mb-3"></i>
+                            <h4 class="text-muted">No active chats</h4>
+                            <p class="text-muted mb-4">When customers start conversations, they will appear here.</p>
+                            <div class="row justify-content-center">
+                                <div class="col-md-6">
+                                    <div class="card bg-light">
+                                        <div class="card-body">
+                                            <h5 class="card-title">Getting Started</h5>
+                                            <p class="card-text small">Customers can start chats from their dashboard. You'll see new conversations here automatically.</p>
+                                            <ul class="small text-start">
+                                                <li>Monitor this page for new customer inquiries</li>
+                                                <li>Respond promptly to provide excellent support</li>
+                                                <li>Use the chat interface to resolve customer issues</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-dismiss alerts after 5 seconds
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                var alerts = document.querySelectorAll('.alert');
+                alerts.forEach(function(alert) {
+                    var bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                });
+            }, 5000);
+        });
+
+        // Refresh page every 30 seconds to check for new chats
+        setInterval(function() {
+            // Only refresh if no modals are open and user is not actively typing
+            if (document.querySelectorAll('.modal.show').length === 0) {
+                location.reload();
+            }
+        }, 30000);
+    </script>
+}
+
+<style>
+    .avatar-sm {
+        width: 40px;
+        height: 40px;
+        font-size: 14px;
+    }
+
+    .table tbody tr:hover {
+        background-color: rgba(0, 0, 0, 0.02);
+    }
+
+    .badge {
+        font-size: 0.75em;
+    }
+</style>

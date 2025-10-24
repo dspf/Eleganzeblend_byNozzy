@@ -1,0 +1,457 @@
+﻿@model Eleganzeblend_byNozzy.Models.Order
+
+@{
+    ViewData["Title"] = "Order Details";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewBag.NavActive = "Orders";
+}
+
+<div class="container-fluid">
+    <!-- Order Header -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-lg border-0 rounded-4 mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-4">
+                        <div>
+                            <h2 class="fw-bold text-primary mb-2">
+                                <i class="fas fa-shopping-bag me-2"></i>Order #@Model.Id
+                            </h2>
+                            <p class="text-muted mb-0">Placed on @(Model.OrderDate?.ToString("MMMM dd, yyyy 'at' h:mm tt") ?? "N/A")</p>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge @GetPaymentStatusBadgeClass(Model.PaymentStatus) fs-6">
+                                @Model.PaymentStatus
+                            </span>
+                            <div class="mt-2">
+                                <span class="fw-bold text-success fs-4">R @Model.TotalPrice.ToString("N2")</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card bg-light border-0">
+                                <div class="card-body">
+                                    <h6 class="card-title text-muted mb-3">
+                                        <i class="fas fa-user me-2"></i>Customer Information
+                                    </h6>
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <strong>Name:</strong><br>
+                                            <span class="fs-6">@(Model.Customer?.FirstName ?? "N/A") @(Model.Customer?.LastName ?? "")</span>
+                                        </div>
+                                        <div class="col-6">
+                                            <strong>Email:</strong><br>
+                                            <span class="fs-6">@(Model.Customer?.Email ?? "Not provided")</span>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-2">
+                                        <div class="col-6">
+                                            <strong>Phone:</strong><br>
+                                            @if (!string.IsNullOrEmpty(Model.Customer?.PhoneNumber))
+                                            {
+                                                <a href="tel:@Model.Customer.PhoneNumber" class="text-decoration-none">
+                                                    <i class="fas fa-phone text-primary me-1"></i>
+                                                    @Model.Customer.PhoneNumber
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">Not provided</span>
+                                            }
+                                        </div>
+                                        <div class="col-6">
+                                            <strong>Customer ID:</strong><br>
+                                            <span class="text-muted small">@(Model.CustomerId ?? "N/A")</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-light border-0">
+                                <div class="card-body">
+                                    <h6 class="card-title text-muted mb-3">
+                                        <i class="fas fa-map-marker-alt me-2"></i>Delivery Information
+                                    </h6>
+                                    <p class="mb-2">
+                                        <strong>Address:</strong><br>
+                                        <span>@(Model.DeliveryAddress ?? "Not specified")</span>
+                                    </p>
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <strong>Priority:</strong><br>
+                                            <span class="badge @GetPriorityBadgeClass(Model.Priority)">@(Model.Priority ?? "Normal")</span>
+                                        </div>
+                                        <div class="col-6">
+                                            <strong>Items:</strong><br>
+                                            <span>@Model.OrderItems.Count items</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Courier Information & Status -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 rounded-4 mb-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-truck me-2"></i>Shipping & Tracking
+                    </h5>
+                    @if (Model.PaymentStatus == "Paid")
+                    {
+                        <span class="badge bg-success">
+                            <i class="fas fa-check-circle me-1"></i>Ready for Shipping
+                        </span>
+                    }
+                </div>
+                <div class="card-body">
+                    @if (Model.PaymentStatus == "Paid")
+                    {
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Courier Service</label>
+                                    <p class="fs-6">@(string.IsNullOrEmpty(Model.CourierName) ? "PEP Courier" : Model.CourierName)</p>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Tracking Number</label>
+                                    @if (!string.IsNullOrEmpty(Model.CourierTrackingNumber))
+                                    {
+                                        <div class="d-flex align-items-center">
+                                            <code class="bg-light px-2 py-1 rounded me-2">@Model.CourierTrackingNumber</code>
+                                            <button class="btn btn-sm btn-outline-secondary" onclick="copyTrackingNumber('@Model.CourierTrackingNumber')">
+                                                <i class="fas fa-copy"></i>
+                                            </button>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Not assigned yet</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Shipping Timeline</label>
+                                    <div class="timeline">
+                                        <div class="timeline-item @(Model.ShippedDate.HasValue ? "completed" : "")">
+                                            <i class="fas fa-box @(Model.ShippedDate.HasValue ? "text-success" : "text-muted")"></i>
+                                            <span>Shipped: @(Model.ShippedDate?.ToString("MMM dd, yyyy") ?? "Pending")</span>
+                                        </div>
+                                        <div class="timeline-item @(Model.DeliveredDate.HasValue ? "completed" : "")">
+                                            <i class="fas fa-check-circle @(Model.DeliveredDate.HasValue ? "text-success" : "text-muted")"></i>
+                                            <span>Delivered: @(Model.DeliveredDate?.ToString("MMM dd, yyyy") ?? "Pending")</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Update Courier Status Form -->
+                        <form asp-controller="Admin" asp-action="UpdateCourierStatus" method="post" class="bg-light p-4 rounded-3">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="orderId" value="@Model.Id" />
+
+                            <h6 class="mb-3 text-muted">
+                                <i class="fas fa-edit me-2"></i>Update Shipping Status
+                            </h6>
+
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Courier Status</label>
+                                    <select name="courierStatus" class="form-select">
+                                        <option value="Processing" selected="@(Model.CourierStatus == "Processing")">Processing</option>
+                                        <option value="Ready for Pickup" selected="@(Model.CourierStatus == "Ready for Pickup")">Ready for Pickup</option>
+                                        <option value="Shipped" selected="@(Model.CourierStatus == "Shipped")">Shipped</option>
+                                        <option value="In Transit" selected="@(Model.CourierStatus == "In Transit")">In Transit</option>
+                                        <option value="Out for Delivery" selected="@(Model.CourierStatus == "Out for Delivery")">Out for Delivery</option>
+                                        <option value="Delivered" selected="@(Model.CourierStatus == "Delivered")">Delivered</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Tracking Number</label>
+                                    <input type="text" name="trackingNumber" class="form-control" value="@Model.CourierTrackingNumber"
+                                           placeholder="Enter tracking number" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Estimated Delivery</label>
+                                    <input type="date" name="estimatedDelivery" class="form-control"
+                                           value="@(Model.EstimatedDeliveryDate?.ToString("yyyy-MM-dd") ?? "")" />
+                                </div>
+                            </div>
+                            <div class="row mt-3">
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>Update Status
+                                    </button>
+                                    <a asp-controller="Admin" asp-action="AssignCourier" asp-route-id="@Model.Id"
+                                       class="btn btn-outline-primary ms-2">
+                                        <i class="fas fa-truck me-2"></i>Assign Courier
+                                    </a>
+                                </div>
+                            </div>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning d-flex align-items-center">
+                            <i class="fas fa-exclamation-triangle me-3 fs-4"></i>
+                            <div>
+                                <h6 class="alert-heading mb-2">Payment Required</h6>
+                                Courier information will be available after payment is confirmed.
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Summary -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 rounded-4 mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-receipt me-2"></i>Order Summary
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Subtotal:</span>
+                        <span>R @Model.TotalPrice.ToString("N2")</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Shipping:</span>
+                        <span class="text-success">Free</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Tax:</span>
+                        <span>R 0.00</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between fw-bold fs-5">
+                        <span>Total:</span>
+                        <span class="text-primary">R @Model.TotalPrice.ToString("N2")</span>
+                    </div>
+
+                    <div class="mt-4">
+                        <a href="#" class="btn btn-outline-primary w-100 mb-2" onclick="printInvoice()">
+                            <i class="fas fa-print me-2"></i>Print Invoice
+                        </a>
+                        <a asp-controller="Admin" asp-action="Orders" class="btn btn-secondary w-100">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Orders
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Items -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-boxes me-2"></i>Order Items (@Model.OrderItems.Count items)
+                    </h5>
+                    <span class="badge bg-primary">Total: R @Model.TotalPrice.ToString("N2")</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4">Product</th>
+                                    <th class="text-center">Quantity</th>
+                                    <th class="text-end">Unit Price</th>
+                                    <th class="text-end pe-4">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.OrderItems)
+                                {
+                                    <tr>
+                                        <td class="ps-4">
+                                            <div class="d-flex align-items-center">
+                                                <div class="flex-shrink-0 bg-light rounded p-2 me-3">
+                                                    <i class="fas fa-box-open text-muted" style="font-size: 1.5rem;"></i>
+                                                </div>
+                                                <div class="flex-grow-1">
+                                                    <strong class="d-block">@item.Product?.Name ?? "Product Not Found"</strong>
+                                                    @if (!string.IsNullOrEmpty(item.Product?.Description))
+                                                    {
+                                                        <small class="text-muted">@item.Product.Description</small>
+                                                    }
+                                                    <div class="mt-1">
+                                                        <small class="text-muted">SKU: @item.Product?.Id</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="fw-semibold">@item.Quantity</span>
+                                        </td>
+                                        <td class="text-end">
+                                            <span class="text-muted">R @item.Price.ToString("N2")</span>
+                                        </td>
+                                        <td class="text-end pe-4">
+                                            <span class="fw-bold text-success">R @((item.Quantity * item.Price).ToString("N2"))</span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .card {
+            border: none;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 2rem;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding: 0.5rem 0;
+            display: flex;
+            align-items: center;
+        }
+
+            .timeline-item:not(:last-child):after {
+                content: '';
+                position: absolute;
+                left: -1.5rem;
+                top: 2rem;
+                bottom: -0.5rem;
+                width: 2px;
+                background-color: #e9ecef;
+            }
+
+            .timeline-item.completed:after {
+                background-color: #198754;
+            }
+
+            .timeline-item i {
+                position: absolute;
+                left: -2rem;
+                background: white;
+                z-index: 1;
+            }
+
+        .badge {
+            font-size: 0.75em;
+            padding: 0.5em 0.75em;
+        }
+
+        .table th {
+            font-weight: 600;
+            background-color: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .table-hover tbody tr:hover {
+            background-color: rgba(0, 123, 255, 0.04);
+        }
+
+        .rounded-4 {
+            border-radius: 0.75rem !important;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        function copyTrackingNumber(trackingNumber) {
+            navigator.clipboard.writeText(trackingNumber).then(function() {
+                // Show success message
+                const btn = event.target.closest('button');
+                const originalHTML = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-check"></i>';
+                btn.classList.remove('btn-outline-secondary');
+                btn.classList.add('btn-success');
+
+                setTimeout(() => {
+                    btn.innerHTML = originalHTML;
+                    btn.classList.remove('btn-success');
+                    btn.classList.add('btn-outline-secondary');
+                }, 2000);
+            }).catch(function(err) {
+                console.error('Failed to copy tracking number: ', err);
+                alert('Failed to copy tracking number to clipboard');
+            });
+        }
+
+        function printInvoice() {
+            window.open('@Url.Action("PrintOrder", "Admin", new { id = Model.Id })', '_blank');
+        }
+
+        // Auto-update form when status changes
+        document.addEventListener('DOMContentLoaded', function() {
+            const statusSelect = document.querySelector('select[name="courierStatus"]');
+            if (statusSelect) {
+                statusSelect.addEventListener('change', function() {
+                    if (this.value === 'Shipped') {
+                        // Auto-set estimated delivery date if not already set
+                        const estimatedDeliveryInput = document.querySelector('input[name="estimatedDelivery"]');
+                        if (!estimatedDeliveryInput.value) {
+                            const deliveryDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+                            estimatedDeliveryInput.value = deliveryDate.toISOString().split('T')[0];
+                        }
+                    }
+                });
+            }
+
+            // Fix select option selection
+            const courierStatusSelect = document.querySelector('select[name="courierStatus"]');
+            if (courierStatusSelect) {
+                const currentStatus = '@Model.CourierStatus';
+                if (currentStatus) {
+                    courierStatusSelect.value = currentStatus;
+                }
+            }
+        });
+    </script>
+}
+
+@functions {
+    public string GetPaymentStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "Paid" => "bg-success",
+            "Pending" => "bg-warning text-dark",
+            "Cancelled" => "bg-secondary",
+            _ => "bg-secondary"
+        };
+    }
+
+    public string GetPriorityBadgeClass(string priority)
+    {
+        return priority switch
+        {
+            "Urgent" => "bg-danger",
+            "High" => "bg-warning text-dark",
+            "Normal" => "bg-success",
+            _ => "bg-secondary"
+        };
+    }
+}

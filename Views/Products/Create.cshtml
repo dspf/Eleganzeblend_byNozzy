@@ -1,0 +1,211 @@
+﻿@model Eleganzeblend_byNozzy.Models.Product
+
+@{
+    ViewData["Title"] = "Create Product";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container mt-5" style="max-width: 1000px;">
+    <div class="card shadow-lg border-0 rounded-4"
+         style="background: #fff; padding:30px;">
+
+        <h2 class="fw-bold mb-4 text-center"
+            style="font-size:2rem; color:#333; letter-spacing:1px; text-transform:uppercase;">
+            Create New Product
+        </h2>
+
+        <form asp-controller="Products" asp-action="Create" method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="row g-4">
+                <!-- Left Column -->
+                <div class="col-md-6">
+
+                    <div class="form-group mb-3">
+                        <label asp-for="Name" class="form-label fw-bold mb-2">Product Name</label>
+                        <input asp-for="Name" class="form-control rounded-3" />
+                        <span asp-validation-for="Name" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label asp-for="Description" class="form-label fw-bold mb-2">Description</label>
+                        <textarea asp-for="Description" class="form-control rounded-3" rows="4"></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label asp-for="CategoryId" class="form-label fw-bold mb-2">Category</label>
+                        <select asp-for="CategoryId" asp-items="ViewBag.CategoryId" class="form-control rounded-3">
+                            <option value="">Select Category</option>
+                        </select>
+                        <span asp-validation-for="CategoryId" class="text-danger"></span>
+                    </div>
+
+                </div>
+
+                <!-- Right Column -->
+                <div class="col-md-6">
+
+                    <div class="form-group mb-3">
+                        <label asp-for="Price" class="form-label fw-bold mb-2">Price (R)</label>
+                        <input asp-for="Price" class="form-control rounded-3" type="number" step="0.01" min="0.01" />
+                        <span asp-validation-for="Price" class="text-danger"></span>
+                        <small class="text-muted">Enter amount in Rand (R)</small>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label asp-for="Stock" class="form-label fw-bold mb-2">Stock Quantity</label>
+                        <input asp-for="Stock" class="form-control rounded-3" type="number" min="0" />
+                        <span asp-validation-for="Stock" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label class="form-label fw-bold mb-2">Product Image</label>
+                        <input type="file" name="ImageFile" id="ImageFile" class="form-control rounded-3" />
+                        <span asp-validation-for="ImageUrl" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input asp-for="Featured" class="form-check-input" />
+                        <label asp-for="Featured" class="form-check-label fw-bold">Feature this product</label>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Hidden Fields -->
+            <input type="hidden" asp-for="CreatedAt" value="@DateTime.Now" />
+            <input type="hidden" asp-for="UpdatedAt" value="@DateTime.Now" />
+
+            <!-- Buttons -->
+            <div class="text-center mt-4">
+                <button type="submit" class="btn btn-success px-4 py-2 rounded-3" style="font-size:1.1rem;">
+                    Create Product
+                </button>
+                <a asp-controller="Products" asp-action="Index" class="btn btn-secondary px-4 py-2 rounded-3 ms-2">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.3/jquery.validate.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/3.2.12/jquery.validate.unobtrusive.min.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Form validation
+            const forms = document.querySelectorAll('.needs-validation');
+
+            Array.from(forms).forEach(form => {
+                form.addEventListener('submit', event => {
+                    if (!form.checkValidity()) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                    }
+                    form.classList.add('was-validated');
+                }, false);
+            });
+
+            // Image preview functionality
+            const imageFileInput = document.getElementById('ImageFile');
+            if (imageFileInput) {
+                imageFileInput.addEventListener('change', function(e) {
+                    const file = e.target.files[0];
+                    if (file) {
+                        // Validate file type
+                        const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
+                        if (!validTypes.includes(file.type)) {
+                            alert('Please select a valid image file (JPEG, PNG, GIF)');
+                            e.target.value = '';
+                            return;
+                        }
+
+                        // Validate file size (max 5MB)
+                        const maxSize = 5 * 1024 * 1024; // 5MB in bytes
+                        if (file.size > maxSize) {
+                            alert('Image size must be less than 5MB');
+                            e.target.value = '';
+                            return;
+                        }
+                    }
+                });
+            }
+
+            // Price formatting
+            const priceInput = document.querySelector('input[asp-for="Price"]');
+            if (priceInput) {
+                priceInput.addEventListener('blur', function() {
+                    let value = parseFloat(this.value);
+                    if (!isNaN(value) && value >= 0) {
+                        this.value = value.toFixed(2);
+                    }
+                });
+            }
+
+            // Stock validation
+            const stockInput = document.querySelector('input[asp-for="Stock"]');
+            if (stockInput) {
+                stockInput.addEventListener('input', function() {
+                    if (this.value < 0) {
+                        this.value = 0;
+                    }
+                });
+            }
+        });
+    </script>
+
+    <style>
+        .card {
+            border: none;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+        }
+
+        .rounded-4 {
+            border-radius: 0.75rem !important;
+        }
+
+        .form-control {
+            border: 1px solid #dee2e6;
+            transition: all 0.3s ease;
+        }
+
+            .form-control:focus {
+                border-color: #86b7fe;
+                box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+            }
+
+        .btn {
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #198754 0%, #157347 100%);
+            border: none;
+        }
+
+            .btn-success:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 8px rgba(25, 135, 84, 0.3);
+            }
+
+        .form-check-input:checked {
+            background-color: #198754;
+            border-color: #198754;
+        }
+
+        .was-validated .form-control:valid {
+            border-color: #198754;
+        }
+
+        .was-validated .form-control:invalid {
+            border-color: #dc3545;
+        }
+    </style>
+}   
